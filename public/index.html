@@ -1,16 +1,20 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pip • Pocket Meadow</title>
 <style>
 *{box-sizing:border-box}body{background:#f7f5ea;color:#213e3b;margin:0;font:16px/1.45 system-ui}main{max-width:1090px;margin:auto;padding:24px}header,.row,form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{margin-bottom:20px}h1{font-size:26px;letter-spacing:-1px;margin:0 auto 0 0}button,input{font:inherit;color:inherit;border:1px solid #d6ddd1;background:#fffef8;border-radius:13px;padding:10px 14px;min-width:0}button{cursor:pointer;font-weight:650;font-size:14px;touch-action:manipulation}button:hover{background:#e2f5d6}button:active{transform:translateY(2px)}.primary{background:#205948;color:white;border:0}.primary:hover{background:#307962}section{display:grid;grid-template-columns:1.75fr 1fr;gap:20px}aside,.mission{background:#fffef9;padding:20px;border-radius:23px;border:1px solid #dedfd3;box-shadow:0 4px #e6e5d9}.mission{background:#ffe5a0;border-color:#efcf78;margin-bottom:16px;padding:14px 20px}small{font:bold 12px monospace;letter-spacing:1.5px}h2{font-size:21px;margin:2px 0;letter-spacing:-.6px}.push{margin-left:auto}#map{display:grid;grid-template-columns:repeat(9,1fr);border:7px solid #427764;border-radius:24px;overflow:hidden;box-shadow:0 6px #275348;background:#a4d48a}#map button{aspect-ratio:1;border:0;border-radius:0;padding:0;position:relative;background:#bde699}#map button:nth-child(even){background:#b2de8e}#map button:hover,#map button:focus-visible{box-shadow:inset 0 0 0 3px #fff9c7}svg{display:block;width:100%;height:100%}#map svg{position:absolute;inset:0}.target{outline:3px dashed #fff8cc;outline-offset:-5px}.path:after{content:'';position:absolute;inset:43%;background:#43735c;border-radius:50%}#log{height:194px;overflow:auto;margin:15px 0;scrollbar-width:thin}p{margin:5px 0 10px;font-size:14px}#log p{background:#edf3e6;padding:10px 13px;border-radius:3px 14px 14px;width:fit-content;max-width:95%;overflow-wrap:anywhere;font-size:15px}#log .me{margin-left:auto;background:#d9ecfc;border-radius:14px 3px 14px 14px}input{flex:1;width:90px}hr{border:none;border-top:1px solid #e6e6db;margin:18px 0}.chips button{font-size:13px;padding:7px 10px}.chips{margin-top:10px}.controls{margin-top:21px}.controls button{font-size:20px;padding:5px 13px}#icon{width:50px;height:50px}#memory{overflow-wrap:anywhere}details{margin-top:18px;font-size:14px}summary{cursor:pointer;font-weight:bold}#next{background:#fff9dc} @media(max-width:780px){section{display:block}main{padding:12px}aside{margin-top:15px;padding:14px}header{margin-bottom:10px}h1{font-size:20px}#log{height:115px}.controls{margin-top:14px}.mission{padding:10px 14px}#icon{width:38px;height:38px}header button{padding:8px}.controls span{font-size:13px}}
+#map button.visited{background:#d9ec9e}#map button.visited:nth-child(even){background:#d0e796}
+#lab{background:#20493f;color:white;border-radius:18px;padding:13px 16px;margin-bottom:15px}#explore{background:#dafa99;border:none;color:#214236;min-width:106px}#lab progress{width:100%;height:9px;accent-color:#cafa81}#metrics{font-size:13px}#lab details{margin-top:5px}#lab input{width:auto;accent-color:#acf573}#lab label{font-size:14px}
 </style>
 <main><header><div id=icon></div><h1>Pocket Meadow</h1><button id=voice>Voice off</button><button id=restart>New map</button></header>
-<section><div><div class="mission row"><div><small id=level></small><h2 id=task></h2></div><b class=push id=score></b><button hidden id=next>Next meadow →</button></div>
+<section><div><div id=lab><div class=row><button id=explore>▶ Explore</button><b id=coverage></b><label class=push>JEPA + <input type=checkbox id=sadl checked> SADL</label></div>
+<progress id=progress max=51 aria-label="Tiles explored"></progress><div id=metrics></div>
+<details><summary>How Pip learns</summary><p>Yellow-green tiles are visited. Pip encodes coordinates, neighboring barriers and object presence into two numbers. It learns to predict the next embedding for each direction from successful moves. Nearby unexplored edges with unfamiliar predictions get priority. Pip backtracks through known tiles.</p><p>MSE is next-embedding error on a training batch. SADL adds a correction when supply falls below demand. The switch affects future updates. New maps keep the model. Reload to reset training. If missions remain after exploration, use Find.</p></details></div><div class="mission row"><div><small id=level></small><h2 id=task></h2></div><b class=push id=score></b><button hidden id=next>Next meadow →</button></div>
 <div id=map aria-label="Meadow"></div><div class="row controls" id=pad><button aria-label=left>←</button><button aria-label=up>↑</button><button aria-label=down>↓</button><button aria-label=right>→</button><span class=push id=moves></span></div></div>
 <aside><div class=row><h2>Talk to Pip</h2><small class=push style="color:#397552">● READY</small></div>
 <div id=log role=log></div>
 <form><input id=words autocomplete=off maxlength=65 placeholder="Find red ball" aria-label="Command"><button class=primary>Send ↑</button></form>
 <div class="row chips" id=chips><button>Look</button><button>Where am I?</button><button>Stop</button><button id=find></button></div>
 <hr><small>WORD BOOK</small><p>Tap an object to teach Pip a nickname. Then try “find berry”.</p><p id=memory></p><button id=forget hidden>Forget nicknames</button>
-<details><summary>How to play</summary><p>Visit three targets in order. The dashed square marks the current goal. Tap a grass tile to walk, use arrow keys or type “right 2”. Trees and rocks block movement.</p><p>Ask “where is blue cube?” or “what do you see?”. Pip sees the entire map. Names are saved in this browser when storage is available. Voice uses your device’s speech support.</p><p>Pip uses a small command grammar, a dictionary and shortest-path search. No neural model is running.</p></details></aside></section></main>
+<details><summary>How to play</summary><p>Visit three targets in order. The dashed square marks the current goal. Tap a grass tile to walk, use arrow keys or type “right 2”. Trees and rocks block movement.</p><p>Ask “where is blue cube?” or “what do you see?”. Pip sees the entire map. Names are saved in this browser when storage is available. Voice uses your device’s speech support.</p><p>Pip uses a small command grammar, a dictionary and shortest-path search. Explore uses a learned predictor. Find uses full-map navigation.</p></details></aside></section></main>
 <script>
 const $=id=>document.getElementById(id),svg=s=>'<svg viewBox="0 0 64 64" aria-hidden="true">'+s+'</svg>'
 const shadow='<ellipse cx="32" cy="52" rx="21" ry="6" fill="#326b47" opacity=".23"/>'
@@ -29,13 +33,117 @@ function remember(){try{localStorage.pipNames=JSON.stringify(book)}catch{}
 $('memory').textContent=Object.entries(book).map(([k,v])=>k+' = '+names[v]).join(' · ')
 $('forget').hidden=!Object.keys(book).length}
 $('forget').onclick=()=>{book={};remember()}
-function say(t,me=false){let p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('log').append(p);p.scrollIntoView({block:'nearest',container:'nearest'});$('log').scrollTop=999999
+function say(t,me=false){let p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('log').append(p);$('log').scrollTop=999999
 if(speak&&!me){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
 $('voice').onclick=()=>{if(!window.speechSynthesis)return say('Speech is unavailable here.');speak=!speak;$('voice').textContent=speak?'Voice on':'Voice off';speechSynthesis.cancel();if(speak)say('Hello! I’m Pip.')}
 const dirs={left:-1,up:-9,down:9,right:1},coord=i=>'ABCDEFGHI'[i%9]+(1+Math.floor(i/9))
+const eps=1e-6
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length, sq=x=>x*x
+const dot=(a,b)=>avg(a.map((x,i)=>x*b[i]))
+function stats(U){
+ let c=[0,1].map(j=>{let a=U.map(u=>u[j]),m=avg(a);return a.map(x=>x-m)})
+ let [x,y]=c,a=dot(x,x),b=dot(x,y),d=dot(y,y)
+ let e=Math.max(eps,avg(U.map(([x,y])=>(x*x+y*y)/2))),r=9/e
+ let t=.001*Math.max(eps,(a+d)/2)
+ return {c,a,b,d,A:[a+t,b,b,d+t],exc:Math.log((1+r*a)*(1+r*d)-sq(r*b))/(2*Math.LN10)}
+}
+const det=([a,b,c,d])=>a*d-b*c
+function tr(h,z){
+ let [x,y]=h.c,[u,v]=z.c,[a,b,c,d]=h.A
+ let p=dot(x,u),q=dot(x,v),r=dot(y,u),s=dot(y,v)
+ // det(Az + 9 C' inv(Ah) C) / det(Az)
+ let f=9/det(h.A),g=(x,y,u,v)=>f*(d*x*u-b*(x*v+y*u)+a*y*v)
+ let [i,j,k,l]=z.A,B=j+g(p,r,q,s)
+ return Math.log(((i+g(p,r,p,r))*(l+g(q,s,q,s))-B*B)/det(z.A))/(2*Math.LN10)
+}
+const offsets=Object.values(dirs)
+let active=false,seen,replay=[],updates=0,last=null
+// Two learned linear features, then four learned action displacements.
+let weights=[.16,.07,.05,-.03,.04,.05,-.04,1,.03,.17,-.05,.05,-.04,.02,.05,1,...Array(8).fill(0)]
+const moment=weights.map(()=>0),variance=moment.slice()
+function sense(i){
+ return [(i%9-4)/4,(Math.floor(i/9)-3)/3,...offsets.map(d=>+!valid(i,i+d)),+objects.includes(i),1]
+}
+function encode(x,w=weights){
+ return [0,8].map(j=>x.reduce((s,v,i)=>s+v*w[i+j],0))
+}
+function predict(z,a,w=weights){return z.map((v,j)=>v+w[16+2*a+j])}
+function distance(x,y){return sq(x[0]-y[0])+sq(x[1]-y[1])}
+function objective(batch,w,freeze){
+ const H=batch.flatMap(([x,a,y])=>[encode(x,w),encode(y,w)])
+ const U=stats(H),scale=[Math.sqrt(U.a+eps),Math.sqrt(U.d+eps)]
+ const Z=H.map((_,i)=>U.c.map((row,j)=>row[i]/scale[j]))
+ const V=stats(Z),D=(sq(V.a-1)+sq(V.d-1)+2*sq(V.b))/2
+ const error=avg(batch.map(([,a],i)=>distance(predict(Z[i*2],a,w),Z[i*2+1])/2))
+ // SADL Algorithm 1. Hold demand and transmission target fixed during differentiation.
+ const q=freeze?freeze.q:Math.sqrt((Math.max(0,1-D)+eps)*(V.exc+eps))
+ const k=Math.min(U.exc,tr(U,freeze?freeze.V:V))
+ const gap=Math.max(0,Math.log((q+eps)/(k+eps)))
+ return {loss:error+D+($('sadl').checked ? .01*gap*gap:0),error,k,q,V,scale}
+}
+function trainBatch(){
+ const batch=replay.length<=24?replay:Array.from({length:24},()=>replay[Math.floor(Math.random()*replay.length)])
+ const base=objective(batch,weights),h=1e-5
+ const grad=weights.map((x,i)=>{
+  let w=weights.slice();w[i]=x+h
+  let hi=objective(batch,w,base).loss
+  w[i]=x-h
+  return (hi-objective(batch,w,base).loss)/(2*h)
+ })
+ updates++
+ grad.forEach((g,i)=>{
+  moment[i]=.9*moment[i]+.1*g
+  variance[i]=.999*variance[i]+.001*g*g
+  weights[i]-=.018*moment[i]/(1-.9**updates)/(Math.sqrt(variance[i]/(1-.999**updates))+1e-8)
+ })
+ last=objective(batch,weights)
+}
+function arrive(i){
+ let x=sense(pos),a=offsets.indexOf(i-pos)
+ pos=i;steps++;seen.set(i,sense(i))
+ replay.push([x,a,seen.get(i)])
+ if(replay.length>320)replay.shift()
+ if(replay.length>=6){trainBatch();trainBatch()}
+ if(i===objects[goals[stage]]){stage++;say(stage===3?'All three found!':'Found it! Next up, '+names[goals[stage]]+'.');return true}
+}
+// Search only the remembered map. Rank frontier moves by predicted latent novelty.
+function exploreStep(){
+ let queue=[[pos,[]]],checked=new Set([pos]),best=-Infinity,move
+ const scale=last?.scale||[.15,.15],project=x=>encode(x).map((v,j)=>v/scale[j])
+ const known=Array.from(seen.values(),project)
+ for(let [i,p] of queue){
+  const x=seen.get(i)
+  offsets.forEach((d,a)=>{
+   let b=i+d
+   if(x[2+a]||checked.has(b))return
+   if(seen.has(b)){checked.add(b);queue.push([b,p.concat(b)]);return}
+   const future=predict(project(x),a)
+   let novelty=Math.min(...known.map(z=>distance(z,future)))
+   let score=Math.sqrt(novelty)-.22*p.length+Math.random()*.025
+   if(score>best){best=score;move=p[0]??b}
+  })
+ }
+ if(move===undefined){stop();draw();return}
+ arrive(move)
+ if(seen.size===63-blocks.length){stop();say('Every reachable tile explored! Choose New map to keep learning.')}
+ draw()
+}
+function explore(){
+ stop()
+ if(seen.size===63-blocks.length){say('This meadow is complete. Try New map.');draw();return}
+ active=true;draw();timer=setInterval(exploreStep,230)
+}
+function report(){
+ $('explore').textContent=active?'Ⅱ Pause':'▶ Explore'
+ $('coverage').textContent=seen.size+' / '+(63-blocks.length)+' tiles'
+ $('progress').value=seen.size
+ $('metrics').textContent=last?'Supply '+last.k.toFixed(3)+' · Demand '+last.q.toFixed(3)+' · MSE '+last.error.toFixed(4)+' · '+updates+' updates':'Collecting moves · '+replay.length+' / 6'
+}
+$('explore').onclick=()=>{if(active){stop();draw()}else explore()}
+
 function valid(a,b){return b>=0&&b<63&&!blocks.includes(b)&&(Math.abs(a-b)===9||Math.floor(a/9)===Math.floor(b/9))}
 function path(dest){let queue=[[pos,[]]],seen=new Set([pos]);for(let [a,p] of queue){if(a===dest)return p;for(let d of Object.values(dirs)){let b=a+d;if(valid(a,b)&&!seen.has(b)){seen.add(b);queue.push([b,p.concat(b)])}}}}
-function draw(){
+function draw(){report();
 let target=goals[stage],done=stage===3
 $('level').textContent='MEADOW '+String(round).padStart(2,'0')
 $('task').textContent=done?'Meadow cleared!':'Find the '+names[target]
@@ -44,20 +152,18 @@ $('moves').textContent=coord(pos)+' · '+steps+' steps'
 for(let [i,b] of [...$('map').children].entries()){
 let j=objects.indexOf(i),wall=blocks.includes(i)
 b.className=i===objects[target]?'target':route.includes(i)?'path':''
-b.title=coord(i)+' · '+(i===pos?'Pip':wall?'Obstacle':names[j]||'Grass')
+if(seen.has(i))b.classList.add('visited');b.title=coord(i)+' · '+(i===pos?'Pip':wall?'Obstacle':names[j]||'Grass')
 b.innerHTML=i===pos?bot:wall?(i%3?tree:rock):j>=0?item(j):i%5===1?svg('<path d="M16 43l-3-6m8 6 3-8" stroke="#80c37c" stroke-width="3" stroke-linecap="round"/>'):''
 }}
-function stop(){clearInterval(timer);route=[]}
+function stop(){active=false;clearInterval(timer);route=[]}
 function walk(p){stop();if(!p?.length){draw();return say(p?'Already here!':'That way is blocked.')}
-route=p;draw();timer=setInterval(()=>{pos=route.shift();steps++
-if(pos===objects[goals[stage]]){stage++;stop();say(stage===3?'All three found! Let’s explore another meadow.':'Found it! Next up, '+names[goals[stage]]+'.')}
-else if(!route.length){stop();say('At '+coord(pos)+(objects.includes(pos)?' with the '+names[objects.indexOf(pos)]:'')+'.')}
+route=p;draw();timer=setInterval(()=>{if(arrive(route.shift()))stop();else if(!route.length){stop();say('At '+coord(pos)+(objects.includes(pos)?' with the '+names[objects.indexOf(pos)]:'')+'.')}
 draw()},160)}
 function start(){stop();round++;stage=steps=0;pos=28
 let cells=Array.from({length:63},(_,i)=>i).filter(i=>i!==pos)
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 do{shuffle(cells);blocks=cells.slice(0,12)}while(!cells.slice(12).every(i=>path(i)))
-objects=cells.slice(12,18);goals=round===1?[0,1,2]:shuffle([0,1,2,3,4,5]).slice(0,3)
+objects=cells.slice(12,18);seen=new Map([[pos,sense(pos)]]);goals=round===1?[0,1,2]:shuffle([0,1,2,3,4,5]).slice(0,3)
 $('log').replaceChildren();say('Hi, I’m Pip! Help me find the '+names[goals[0]]+'. Tap a tile or send a command.');draw()}
 for(let i=0;i<63;i++){let b=document.createElement('button');$('map').append(b);b.onclick=()=>{let j=objects.indexOf(i);if(j<0)return walk(path(i))
 stop();draw();let word=prompt('Nickname for '+names[j]+'? Leave blank to walk there.','')
@@ -67,7 +173,7 @@ if(!/^[a-z]{1,16}$/.test(word)||word==='constructor')return say('Use one word of
 book[word]=j;remember();say('Got it! Try “find '+word+'”.')}}
 function command(raw){
 let s=raw.toLowerCase().replace(/[?!.]/g,'').trim().replace(/\s+/g,' ');if(!s)return;say(raw,true)
-if(s==='stop'){stop();draw();return say('Stopped.')}
+if(s==='explore')return explore();if(s==='pause')s='stop';if(s==='stop'){stop();draw();return say('Stopped.')}
 if(s==='where am i')return say('I’m at '+coord(pos)+'.')
 if(['look','what do you see'].includes(s))return say('I see '+names.map((n,j)=>n+' at '+coord(objects[j])).join(', ')+'.')
 let m=s.match(/^(?:go )?(left|right|up|down)(?: ([1-9]))?$/)
