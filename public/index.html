@@ -4,8 +4,21 @@
 #map button.visited{background:#d9ec9e}#map button.visited:nth-child(even){background:#d0e796}
 #lab{background:#20493f;color:white;border-radius:18px;padding:13px 16px;margin-bottom:15px}#explore{background:#dafa99;border:none;color:#214236;min-width:106px}#lab progress{width:100%;height:9px;accent-color:#cafa81}#metrics{font-size:13px}#lab details{margin-top:5px}#lab input{width:auto;accent-color:#acf573}#lab label{font-size:14px}
 #vision{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:119px;flex-shrink:0}.cell{aspect-ratio:1;background:#b9df98;border-radius:3px}.cell.t1{background:#102e2a}.cell.center{outline:2px solid #ffbc37;z-index:1}.sensor{display:flex;align-items:center;gap:14px;margin:12px 0}.sensor p{margin:4px 0;color:#e0efde}
+#brain{background:#153a34;color:#fff9e8;padding:16px;border-radius:22px;margin-bottom:18px}#tick,#point{font:14px monospace;color:#ffda8c}.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:8px}.charts article{min-width:0}.charts p{color:#c6e2d7}.charts article>svg{height:auto;background:#102e2a;border-radius:13px;margin:10px 0;fill:#e2eee8;font:13px monospace}.charts [data-tile],.charts circle{cursor:pointer}#mode,#auto{border-radius:10px;background:#dafa99;color:#173c36;padding:7px;border:0}.charts .row{font-size:13px}@media(max-width:780px){.charts{grid-template-columns:100%}#brain{padding:10px}#tick{font-size:12px}}
 </style>
-<main><header><div id=icon></div><h1>Pocket Meadow</h1><button id=voice>Voice off</button><button id=restart>New map</button></header>
+<main><header><div id=icon></div><h1>Pocket Meadow</h1><button class=primary id=brainBtn aria-expanded=false aria-controls=brain>Pip’s brain</button><button id=voice>Voice off</button><button id=restart>New map</button></header><div id="brain" hidden>
+<div class=row><small>LIVE ENCODER</small><span id=tick></span><button class=push id=auto>Explore</button></div>
+<div class=charts>
+<article><h2>Latent space</h2><p>Each dot is a visited view, encoded again using the current weights. Gold marks Pip now.</p>
+<svg viewBox="0 0 400 240" id=cloud role=img aria-label="Two encoder outputs for visited views"></svg>
+<div id=point></div></article>
+<article><h2>Two learning neurons</h2><p>Each tile sends one signal to each neuron. The circles show their outputs, including bias.</p>
+<svg viewBox="0 0 400 240" id=network aria-label="Active connections from 25 tiles to two neurons" role=img></svg>
+<div class=row><select id=mode aria-label="Connection display"><option>Weights</option><option>Change since start</option></select><span style="color:#6ce7da">＋ positive</span><span style="color:#ff997e">− negative</span></div></article>
+</div>
+<details><summary>Read the diagrams</summary><p>The axes show raw encoder outputs H₁ and H₂, before normalization. Nearby dots have similar embeddings. The scale expands to fit. Tap a dot to see its grid address.</p><p>Pip selects 50 of 500 input weights based on the 25 tile identities. Thicker lines mean larger values. Switch to Change to see how far each active weight has moved from its initial value. Outputs always show current values. Select a tile for its exact weights. Training begins after six moves.</p></details>
+</div>
+
 <section><div><div id=lab><div class=row><button id=explore>▶ Explore</button><b id=coverage></b><label class=push>JEPA + <input type=checkbox id=sadl checked> SADL</label></div>
 <progress id=progress max=51 aria-label="Tiles explored"></progress><div class=sensor><div id=vision aria-label="Local tile grid"></div><div><small>PIP’S VIEW · 5 × 5</small><p>Gold marks Pip’s tile. Dark squares are beyond the meadow.</p></div></div><div id=metrics></div>
 <details><summary>How Pip learns</summary><p>Yellow-green tiles are visited. Pip learns a two-number embedding from 25 tiles. Each tile is grass, a boundary, a tree, a rock or one of six objects. The encoder gets no coordinates. The route planner tracks positions separately. It learns to predict the next embedding for each direction from successful moves. Nearby unexplored edges with unfamiliar predictions get priority. Pip backtracks through known tiles.</p><p>MSE is next-embedding error on a training batch. SADL adds a correction when supply falls below demand. The switch affects future updates. New maps keep the model. Reload to reset training. If missions remain after exploration, use Find.</p></details></div><div class="mission row"><div><small id=level></small><h2 id=task></h2></div><b class=push id=score></b><button hidden id=next>Next meadow →</button></div>
@@ -155,7 +168,61 @@ function explore(){
  if(seen.size===63-blocks.length){say('This meadow is complete. Try New map.');draw();return}
  active=true;draw();timer=setInterval(exploreStep,230)
 }
-function report(){showGrid();
+const initial=weights.slice()
+let bound=1,selected=null,hoverTile=null
+$('brainBtn').onclick=()=>{
+ $('brain').hidden=!$('brain').hidden
+ $('brainBtn').setAttribute('aria-expanded',!$('brain').hidden)
+ if(!$('brain').hidden)plot()
+}
+$('auto').onclick=()=>$('explore').click()
+$('mode').onchange=plot
+const fixed=n=>n.toFixed(3)
+function plot(){
+ if($('brain').hidden)return
+ $('auto').textContent=active?'Ⅱ Pause':'▶ Explore'
+ $('tick').textContent=updates+' updates'
+ let pts=Array.from(seen,([i,g])=>[i,...encode(g)])
+ const cur=encode(seen.get(pos))
+ if(!steps){bound=1;selected=null}
+ while(pts.some(([,x,y])=>Math.max(Math.abs(x),Math.abs(y))>bound))bound*=2
+ let chart=''
+ for(let i=-2;i<=2;i++){
+  const n=bound*i/2,x=200+i*50,y=120-i*50
+  chart+='<path d="M'+x+' 20v200M100 '+y+'h200" stroke="'+(i?'#365d56':'#86aca1')+'"/><text x="'+x+'" y="237" text-anchor="middle">'+n+'</text><text x="88" y="'+(y+4)+'" text-anchor="end">'+n+'</text>'
+ }
+ chart+='<text x="315" y="124">H₁</text><text x="192" y="14">H₂</text>'
+ for(let [i,x,y] of pts.sort((a,b)=>Number(a[0]===pos)-Number(b[0]===pos))){
+  const hot=i===pos
+  chart+='<circle data-id="'+i+'" cx="'+(200+100*x/bound)+'" cy="'+(120-100*y/bound)+'" r="'+(hot?7:4.7)+'" fill="'+(hot?'#ffcd53':'#71ded0')+'" stroke="'+(i===selected?'white':'#133732')+'" stroke-width="1.6"><title>'+coord(i)+' · '+fixed(x)+', '+fixed(y)+'</title></circle>'
+ }
+ $('cloud').innerHTML=chart
+ const pick=seen.has(selected)?selected:pos
+ $('point').textContent=coord(pick)+(pick===pos?' · Pip':' · selected')+'   ('+encode(seen.get(pick)).map(fixed).join(', ')+')'
+ const grid=seen.get(pos)
+ let lines='',tiles='',nodes=''
+ grid.forEach((t,j)=>{
+  const x=22+32*(j%5),y=56+32*Math.floor(j/5)
+  const k=2*(j*labels.length+t)
+  for(let i=0;i<2;i++){
+   let v=weights[k+i]-($('mode').selectedIndex?initial[k+i]:0)
+   let size=Math.min(1,Math.abs(v)*12)
+   lines+='<path d="M'+x+' '+y+' Q225 '+y+' 302 '+(60+120*i)+'" fill="none" stroke="'+(v>=0?'#6ce7da':'#ff997e')+'" stroke-width="'+(.4+size*3)+'" opacity="'+(hoverTile!==null&&hoverTile!==j?.035:Math.min(1,size*1.6))+'"/>'
+  }
+  tiles+='<g data-tile="'+j+'"><rect x="'+(x-15)+'" y="'+(y-15)+'" width="30" height="30" rx="4" fill="'+(t===1?'#102823':'#bde699')+'" stroke="'+(j===hoverTile?'white':j===12?'#ffc654':'#20493f')+'" stroke-width="2"/><g transform="translate('+(x-14)+' '+(y-14)+')"><svg width="28" height="28" viewBox="0 0 64 64">'+(t===2?tree:t===3?rock:t>=4?item(t-4):'')+'</svg></g><title>'+labels[t]+'</title></g>'
+ })
+ for(let i=0;i<2;i++){
+  let y=60+120*i
+  nodes+='<circle cx="337" cy="'+y+'" r="36" fill="#20493f" stroke="#ffd16d" stroke-width="2"/><text x="337" y="'+(y-5)+'" text-anchor="middle">'+(i?'H₂':'H₁')+'</text><text x="337" y="'+(y+14)+'" text-anchor="middle">'+fixed(cur[i])+'</text>'
+ }
+ let j=hoverTile,k=2*(j*labels.length+grid[j])
+ let caption=j===null?'Tap a tile to isolate its two connections':labels[grid[j]]+' · weights '+fixed(weights[k])+' / '+fixed(weights[k+1])
+ $('network').innerHTML=lines+tiles+nodes+'<text x="6" y="235">'+caption+'</text>'
+}
+$('network').onclick=e=>{let g=e.target.closest('[data-tile]');hoverTile=g&&+g.dataset.tile!==hoverTile?+g.dataset.tile:null;plot()}
+$('cloud').onclick=e=>{selected=e.target.dataset.id===undefined?null:+e.target.dataset.id;plot()}
+
+function report(){showGrid();plot();
  $('explore').textContent=active?'Ⅱ Pause':'▶ Explore'
  $('coverage').textContent=seen.size+' / '+(63-blocks.length)+' tiles'
  $('progress').value=seen.size
@@ -208,5 +275,5 @@ walk(path(objects[j]))}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();command($('words').value);$('words').value=''}
 for(let b of document.querySelectorAll('#chips button,#pad button'))b.onclick=()=>command(b.ariaLabel||b.textContent)
 document.onkeydown=e=>{if(e.target.tagName!=='INPUT'&&e.key.startsWith('Arrow')){e.preventDefault();if(!e.repeat)command(e.key.slice(5))}}
-$('next').onclick=$('restart').onclick=start;remember();start()
+$('next').onclick=$('restart').onclick=start;remember();start();if(location.hash==='#brain')$('brainBtn').click()
 </script></html>
